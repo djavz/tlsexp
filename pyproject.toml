@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tlsexp"
+version = "0.1.0"
+description = "TLS certificate expiry checker with SQLite history"
+authors = [{ name = "djavz" }]
+requires-python = ">=3.10"
+
+[project.scripts]
+tlsexp = "tlsexp.cli:main"
+
+[tool.setuptools]
+packages = ["tlsexp"]
