@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 
 from tlsexp.cli import cert_days_left, classify, load_targets, parse_target
+from tlsexp.store import Store
 
 
 class ParseTargetTest(unittest.TestCase):
@@ -45,3 +46,27 @@ class LoadTargetsTest(unittest.TestCase):
             path = Path(tmp) / 'hosts.txt'
             path.write_text('# comment\napi.internal\n\nmail.internal:8443\n', encoding='utf-8')
             self.assertEqual(load_targets(path), [('api.internal', 443), ('mail.internal', 8443)])
+
+
+class StoreTest(unittest.TestCase):
+    def test_upsert_keeps_latest_status(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with Store(Path(tmp) / 'checks.sqlite3') as store:
+                store.record({
+                    'host': 'api.internal',
+                    'port': 443,
+                    'not_after': 'Jan  1 00:00:00 2030 GMT',
+                    'days_left': 30,
+                    'status': 'ok',
+                })
+                store.record({
+                    'host': 'api.internal',
+                    'port': 443,
+                    'not_after': 'Jan  1 00:00:00 2030 GMT',
+                    'days_left': 2,
+                    'status': 'expiring',
+                })
+                rows = store.recent()
+            self.assertEqual(len(rows), 1)
+            self.assertEqual(rows[0]['status'], 'expiring')
+            self.assertEqual(rows[0]['days_left'], 2)
